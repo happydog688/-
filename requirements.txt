@@ -1,0 +1,5 @@
+flask
+flask_sqlalchemy
+spark_ai_python
+email
+pymysql
