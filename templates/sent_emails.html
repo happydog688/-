@@ -79,6 +79,12 @@
 <body>
     <div class="container">
         <h1>已发送邮件</h1>
+        <form method="get" action="{{ url_for('main.sent_emails') }}">
+            <input type="number" name="year" placeholder="年份 (2024)">
+            <input type="number" name="month" placeholder="月份 (1-12)">
+            <input type="text" name="title" placeholder="邮件主题">
+            <button type="submit">搜索</button>
+        </form>
         <!-- 已发送邮件列表 -->
         <table>
             <thead>

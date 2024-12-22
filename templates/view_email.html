@@ -62,6 +62,7 @@
             <p><strong>主题：</strong>{{ email.title }}</p>
             <p><strong>时间：</strong>{{ email.create_time }}</p>
             <p><strong>内容：</strong>{{ email.textbody }}</p>
+            
             <a href="{{ url_for('main.inbox') }}"><button>返回收件箱</button></a>
         </section>
     </div>

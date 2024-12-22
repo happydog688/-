@@ -63,11 +63,9 @@
             <p><strong>主题：</strong>{{ email.title }}</p>
             <p><strong>时间：</strong>{{ email.create_time }}</p>
             <p><strong>内容：</strong>{{ email.textbody | safe }}</p>
-            <a href="{{ url_for('main.edit_email', eid=email.eid) }}"><button>修改邮件</button></a>
             <form action="{{ url_for('main.delete_email', eid=email.eid) }}" method="post">
                 <button type="submit">删除邮件</button>
             </form>
-            <a href="{{ url_for('main.inbox') }}"><button>返回收件箱</button></a>
             <a href="{{ url_for('main.sent_emails') }}"><button>返回已发送邮件</button></a>
         </section>
     </div>

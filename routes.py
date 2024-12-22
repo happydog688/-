@@ -66,7 +66,7 @@ def dashboard():
 
 # 发送邮件
 @main_bp.route('/send_email', methods=['GET', 'POST'])
-def send_email():
+def  send_email():
     if request.method == 'POST':
         current_user_id = session.get('user_id')
         if not current_user_id:
@@ -97,16 +97,37 @@ def send_email():
         success = request.args.get('success')
         return render_template('send_email.html', success=success)
     
-#查看收件箱
+from flask import request
+from sqlalchemy import func
+
+
+# 查看收件箱
 @main_bp.route('/inbox')
 def inbox():
     current_user_id = session.get('user_id')
     if not current_user_id:
         return jsonify({'message': '用户未登录'}), 401
 
-    # 查询当前用户收到的所有邮件，包含发送人信息
-    received_emails = Email.query.join(MailRecipient, MailRecipient.eid == Email.eid).filter(MailRecipient.uid == current_user_id).all()
+    # 获取搜索条件（如果有）
+    search_year = request.args.get('year', type=int)
+    search_month = request.args.get('month', type=int)
+    search_title = request.args.get('title', type=str)
 
+    # 构建查询条件
+    query = Email.query.join(MailRecipient, MailRecipient.eid == Email.eid).filter(MailRecipient.uid == current_user_id)
+
+    # 根据年份和月份进行筛选
+    if search_year:
+        query = query.filter(func.extract('year', Email.create_time) == search_year)
+    if search_month:
+        query = query.filter(func.extract('month', Email.create_time) == search_month)
+    if search_title:
+        query = query.filter(Email.title.ilike(f'%{search_title}%'))
+
+    # 查询满足条件的邮件
+    received_emails = query.all()
+
+    # 获取发送人信息
     email_senders = []
     for email in received_emails:
         sender = Contact.query.get(email.uid)
@@ -119,6 +140,7 @@ def inbox():
         email_senders.append(email_info)
 
     return render_template('inbox.html', emails=email_senders)
+
 
 #查看接收的邮件内容
 @main_bp.route('/view_email/<int:eid>')
@@ -150,7 +172,23 @@ def sent_emails():
         return jsonify({'message': '用户未登录'}), 401
 
     # 查询当前用户发送的所有邮件
-    sent_emails = Email.query.filter_by(uid=current_user_id, is_deleted=False).all()
+    sent_emails = Email.query.filter_by(uid=current_user_id, is_deleted=False)
+    
+    # 获取搜索条件（如果有）
+    search_year = request.args.get('year', type=int)
+    search_month = request.args.get('month', type=int)
+    search_title = request.args.get('title', type=str)
+
+
+    # 根据年份和月份进行筛选
+    if search_year:
+        sent_emails = sent_emails.filter(func.extract('year', Email.create_time) == search_year)
+    if search_month:
+        sent_emails = sent_emails.filter(func.extract('month', Email.create_time) == search_month)
+    if search_title:
+        sent_emails = sent_emails.filter(Email.title.ilike(f'%{search_title}%'))
+
+    sent_emails = sent_emails.all()
 
     # 创建包含邮件和接收人信息的列表
     email_recipients = []

@@ -149,6 +149,12 @@
         <h1>收件箱</h1>
         <button onclick="openImportModal()">导入其他邮箱邮件</button>
         <ul>
+            <form method="get" action="{{ url_for('main.inbox') }}">
+                <input type="number" name="year" placeholder="年份 (2024)">
+                <input type="number" name="month" placeholder="月份 (1-12)">
+                <input type="text" name="title" placeholder="邮件主题">
+                <button type="submit">搜索</button>
+            </form>
             {% for email in emails %}
             <li class="email-item">
                 <div class="email-details">
