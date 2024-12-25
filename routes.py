@@ -177,10 +177,19 @@ def inbox():
 @main_bp.route('/view_email/<int:eid>')
 def view_email(eid):
     if 'user_id' not in session:
-        return jsonify({'message': '用户未登录'}), 401
+        return redirect(url_for('main.login'))
 
     current_user_id = session.get('user_id')
-    email = Email.query.get_or_404(eid)
+    
+    # 获取邮件信息和发件人邮箱
+    email_data = db.session.query(
+        Email,
+        Contact.email.label('sender_email')
+    ).join(
+        Contact, Contact.uid == Email.uid  # 关联发件人
+    ).filter(
+        Email.eid == eid
+    ).first_or_404()
     
     # 标记邮件为已读
     mail_recipient = MailRecipient.query.filter_by(
@@ -192,18 +201,45 @@ def view_email(eid):
         mail_recipient.is_read = True
         db.session.commit()
 
-    return render_template('view_email.html', email=email)
+    # 构建邮件数据
+    email_info = {
+        'eid': email_data.Email.eid,
+        'title': email_data.Email.title,
+        'create_time': email_data.Email.create_time,
+        'textbody': email_data.Email.textbody,
+        'sender_email': email_data.sender_email
+    }
+
+    return render_template('view_email.html', email=email_info)
 
 #查看已发送邮件内容
 @main_bp.route('/view_email2/<int:eid>')
 def view_email2(eid):
-    # 确保用户已登录
     if 'user_id' not in session:
-        return jsonify({'message': '用户未登录'}), 401
+        return redirect(url_for('main.login'))
 
-    # 根据邮件ID查询邮件内容
-    email = Email.query.get_or_404(eid)
-    return render_template('view_email2.html', email=email)
+    # 获取邮件信息和收件人邮箱
+    email_data = db.session.query(
+        Email,
+        func.group_concat(Contact.email).label('recipient_emails')
+    ).join(
+        MailRecipient, Email.eid == MailRecipient.eid
+    ).join(
+        Contact, MailRecipient.uid == Contact.uid
+    ).filter(
+        Email.eid == eid
+    ).group_by(Email.eid).first_or_404()
+
+    # 构建邮件数据
+    email_info = {
+        'eid': email_data.Email.eid,
+        'title': email_data.Email.title,
+        'create_time': email_data.Email.create_time,
+        'textbody': email_data.Email.textbody,
+        'recipient_emails': email_data.recipient_emails.split(',') if email_data.recipient_emails else []
+    }
+
+    return render_template('view_email2.html', email=email_info)
 
 #查看已发送邮件
 @main_bp.route('/sent_emails')
@@ -384,7 +420,7 @@ def restore_email(eid):
     
     return redirect(url_for('main.deleted_emails'))
 
-# 永久删除邮���
+# 永久删除邮件
 @main_bp.route('/permanent_delete_email/<int:eid>', methods=['POST'])
 def permanent_delete_email(eid):
     # 确保用户已登录
