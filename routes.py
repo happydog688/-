@@ -158,7 +158,7 @@ def inbox():
         is_deleted=False
     ).count()
     
-    # 处���查询结果
+    # 处理查询结果
     emails = []
     for email, sender_email, is_read in results:
         emails.append({
@@ -219,10 +219,17 @@ def sent_emails():
     title = request.args.get('title', '')
     
     # 构建基础查询
-    query = Email.query.filter(
+    query = db.session.query(
+        Email,
+        func.group_concat(Contact.email).label('recipient_emails')
+    ).join(
+        MailRecipient, Email.eid == MailRecipient.eid
+    ).join(
+        Contact, MailRecipient.uid == Contact.uid
+    ).filter(
         Email.uid == current_user_id,
         Email.is_deleted == False
-    )
+    ).group_by(Email.eid)
     
     # 应用搜索过滤
     if year:
@@ -233,7 +240,20 @@ def sent_emails():
         query = query.filter(Email.title.ilike(f'%{title}%'))
     
     # 获取邮件列表并按时间倒序排序
-    emails = query.order_by(Email.create_time.desc()).all()
+    results = query.order_by(Email.create_time.desc()).all()
+    
+    # 处理查询结果
+    emails = []
+    for email, recipient_emails in results:
+        # 将收件人邮箱字符串转换为列表
+        recipient_list = recipient_emails.split(',') if recipient_emails else []
+        
+        emails.append({
+            'eid': email.eid,
+            'title': email.title,
+            'create_time': email.create_time,
+            'recipient_emails': recipient_list
+        })
     
     return render_template('sent_emails.html', emails=emails)
 
@@ -364,7 +384,7 @@ def restore_email(eid):
     
     return redirect(url_for('main.deleted_emails'))
 
-# 永久删除邮件
+# 永久删除邮���
 @main_bp.route('/permanent_delete_email/<int:eid>', methods=['POST'])
 def permanent_delete_email(eid):
     # 确保用户已登录
