@@ -29,3 +29,4 @@ class MailRecipient(db.Model):
     eid = db.Column(db.Integer, db.ForeignKey('emails.eid'), nullable=False)
     uid = db.Column(db.Integer, db.ForeignKey('contacts.uid'), nullable=False)
     is_deleted = db.Column(db.Boolean, default=False)
+    is_read = db.Column(db.Boolean, default=False)

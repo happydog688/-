@@ -53,6 +53,7 @@
             text-decoration: none;
             transition: all 0.3s ease;
             border-left: 3px solid transparent;
+            position: relative;
         }
 
         .nav-link:hover {
@@ -121,6 +122,28 @@
                 margin-left: 60px;
             }
         }
+
+        .notification-badge {
+            background-color: #ff4757;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 12px;
+            position: absolute;
+            right: 15px;
+            display: none;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .notification-badge.has-notifications {
+            display: inline-block;
+            animation: pulse 1s infinite;
+        }
     </style>
 </head>
 <body>
@@ -139,6 +162,7 @@
                 <a href="{{ url_for('main.inbox') }}" target="contentFrame" class="nav-link">
                     <i>📥</i>
                     <span>收件箱</span>
+                    <span class="notification-badge" id="unreadBadge"></span>
                 </a>
             </li>
             <li class="nav-item">
@@ -176,6 +200,28 @@
                 });
             });
         });
+
+        // 检查未读邮件数量
+        function checkUnreadEmails() {
+            fetch('/unread_count')
+                .then(response => response.json())
+                .then(data => {
+                    const badge = document.getElementById('unreadBadge');
+                    if (data.count > 0) {
+                        badge.textContent = data.count;
+                        badge.classList.add('has-notifications');
+                    } else {
+                        badge.textContent = '';
+                        badge.classList.remove('has-notifications');
+                    }
+                });
+        }
+
+        // 定期检查未读邮件
+        setInterval(checkUnreadEmails, 5000); // 每5秒检查一次
+        checkUnreadEmails(); // 页面加载时立即检��
+
+        // 移除点击收件箱时清除未读计数的代码
     </script>
 </body>
 </html>

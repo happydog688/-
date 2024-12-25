@@ -14,7 +14,7 @@ ai_response = AIResponse()
 # 主页面
 @main_bp.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('login.html')
 
 @main_bp.route('/register', methods=['GET', 'POST'])
 def register():
@@ -115,54 +115,55 @@ def send_email():
 #查看收件箱
 @main_bp.route('/inbox')
 def inbox():
+    if 'user_id' not in session:
+        return redirect(url_for('main.login'))
+        
     current_user_id = session.get('user_id')
-    if not current_user_id:
-        return jsonify({'message': '用户未登录'}), 401
-
-    # 获取搜索条件
-    search_year = request.args.get('year', type=int)
-    search_month = request.args.get('month', type=int)
-    search_title = request.args.get('title', type=str)
-
-    # 构建查询条件，只显示未删除的邮件
-    query = Email.query.join(MailRecipient).filter(
-        MailRecipient.uid == current_user_id,
-        MailRecipient.is_deleted == False  # 只显示未删除的
-    )
-
-    # 其他筛选条件保持不变...
-    if search_year:
-        query = query.filter(func.extract('year', Email.create_time) == search_year)
-    if search_month:
-        query = query.filter(func.extract('month', Email.create_time) == search_month)
-    if search_title:
-        query = query.filter(Email.title.ilike(f'%{search_title}%'))
-
-    received_emails = query.all()
     
-    # 获取发送人信息...
-    email_senders = []
+    # 获取所有收到的邮件
+    received_emails = Email.query.join(MailRecipient).filter(
+        MailRecipient.uid == current_user_id,
+        MailRecipient.is_deleted == False
+    ).all()
+    
+    # 获取未读邮件数量
+    unread_count = Email.query.join(MailRecipient).filter(
+        MailRecipient.uid == current_user_id,
+        MailRecipient.is_read == False,
+        MailRecipient.is_deleted == False
+    ).count()
+    
+    # 为每封邮件添加已读/未读状态
     for email in received_emails:
-        sender = Contact.query.get(email.uid)
-        email_info = {
-            'eid': email.eid,
-            'title': email.title,
-            'create_time': email.create_time,
-            'sender_email': sender.email if sender else "未知发件人"  # 改为显示邮箱
-        }
-        email_senders.append(email_info)
-
-    return render_template('inbox.html', emails=email_senders)
+        mail_recipient = MailRecipient.query.filter_by(
+            eid=email.eid,
+            uid=current_user_id
+        ).first()
+        email.is_read = mail_recipient.is_read if mail_recipient else True
+    
+    return render_template('inbox.html', 
+                         emails=received_emails,
+                         unread_count=unread_count)
 
 #查看接收的邮件内容
 @main_bp.route('/view_email/<int:eid>')
 def view_email(eid):
-    # 确保用户已登录
     if 'user_id' not in session:
         return jsonify({'message': '用户未登录'}), 401
 
-    # 根据邮件ID查询邮件内容
+    current_user_id = session.get('user_id')
     email = Email.query.get_or_404(eid)
+    
+    # 标记邮件为已读
+    mail_recipient = MailRecipient.query.filter_by(
+        eid=eid,
+        uid=current_user_id
+    ).first()
+    
+    if mail_recipient and not mail_recipient.is_read:
+        mail_recipient.is_read = True
+        db.session.commit()
+
     return render_template('view_email.html', email=email)
 
 #查看已发送邮件内容
@@ -303,7 +304,7 @@ def deleted_emails():
     # 处理邮件信息
     all_deleted_emails = []
     
-    # ��理发送的已删除邮件
+    # 处理发送的已删除邮件
     for email in deleted_sent:
         all_deleted_emails.append({
             'eid': email.eid,
@@ -558,3 +559,20 @@ def delete_received_email(eid):
     db.session.commit()
     
     return redirect(url_for('main.inbox'))
+
+# 添加新的路由来获取未读邮件数量
+@main_bp.route('/unread_count')
+def unread_count():
+    if 'user_id' not in session:
+        return jsonify({'count': 0})
+    
+    current_user_id = session.get('user_id')
+    
+    # 查询未读邮件数量
+    unread_count = Email.query.join(MailRecipient).filter(
+        MailRecipient.uid == current_user_id,
+        MailRecipient.is_read == False,  # 添加 is_read 字段到 MailRecipient 模型
+        MailRecipient.is_deleted == False
+    ).count()
+    
+    return jsonify({'count': unread_count})

@@ -106,7 +106,8 @@ CREATE TABLE `mail_recipients` (
   `mid` int(10) UNSIGNED NOT NULL,
   `eid` int(10) UNSIGNED NOT NULL,
   `uid` int(10) UNSIGNED NOT NULL,
-  `is_deleted` tinyint(1) NOT NULL
+  `is_deleted` tinyint(1) NOT NULL,
+  `is_read` tinyint(1) NOT NULL
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;
 
 --
