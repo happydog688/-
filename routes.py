@@ -7,6 +7,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import imaplib
 import email
 from email.header import decode_header
+from sqlalchemy import extract, func
 
 main_bp = Blueprint('main', __name__)
 ai_response = AIResponse()
@@ -120,29 +121,56 @@ def inbox():
         
     current_user_id = session.get('user_id')
     
-    # 获取所有收到的邮件
-    received_emails = Email.query.join(MailRecipient).filter(
+    # 获取搜索参数
+    year = request.args.get('year', type=int)
+    month = request.args.get('month', type=int)
+    title = request.args.get('title', '')
+    
+    # 构建基础查询
+    base_query = db.session.query(
+        Email,
+        Contact.email.label('sender_email'),
+        MailRecipient.is_read
+    ).join(
+        Contact, Contact.uid == Email.uid
+    ).join(
+        MailRecipient, MailRecipient.eid == Email.eid
+    ).filter(
         MailRecipient.uid == current_user_id,
         MailRecipient.is_deleted == False
-    ).all()
+    )
+    
+    # 应用搜索过滤
+    if year:
+        base_query = base_query.filter(extract('year', Email.create_time) == year)
+    if month:
+        base_query = base_query.filter(extract('month', Email.create_time) == month)
+    if title:
+        base_query = base_query.filter(Email.title.ilike(f'%{title}%'))
+    
+    # 获取邮件列表
+    results = base_query.order_by(Email.create_time.desc()).all()
     
     # 获取未读邮件数量
-    unread_count = Email.query.join(MailRecipient).filter(
-        MailRecipient.uid == current_user_id,
-        MailRecipient.is_read == False,
-        MailRecipient.is_deleted == False
+    unread_count = MailRecipient.query.filter_by(
+        uid=current_user_id,
+        is_read=False,
+        is_deleted=False
     ).count()
     
-    # 为每封邮件添加已读/未读状态
-    for email in received_emails:
-        mail_recipient = MailRecipient.query.filter_by(
-            eid=email.eid,
-            uid=current_user_id
-        ).first()
-        email.is_read = mail_recipient.is_read if mail_recipient else True
+    # 处���查询结果
+    emails = []
+    for email, sender_email, is_read in results:
+        emails.append({
+            'eid': email.eid,
+            'title': email.title,
+            'create_time': email.create_time,
+            'sender_email': sender_email,
+            'is_read': is_read
+        })
     
     return render_template('inbox.html', 
-                         emails=received_emails,
+                         emails=emails,
                          unread_count=unread_count)
 
 #查看接收的邮件内容
@@ -178,51 +206,36 @@ def view_email2(eid):
     return render_template('view_email2.html', email=email)
 
 #查看已发送邮件
-@main_bp.route('/sent')
+@main_bp.route('/sent_emails')
 def sent_emails():
+    if 'user_id' not in session:
+        return redirect(url_for('main.login'))
+    
     current_user_id = session.get('user_id')
-    if not current_user_id:
-        return jsonify({'message': '用户未登录'}), 401
-
-    # 只显示未删除的发送邮件
-    sent_emails = Email.query.filter_by(
-        uid=current_user_id,
-        is_deleted=False
+    
+    # 获取搜索参数
+    year = request.args.get('year', type=int)
+    month = request.args.get('month', type=int)
+    title = request.args.get('title', '')
+    
+    # 构建基础查询
+    query = Email.query.filter(
+        Email.uid == current_user_id,
+        Email.is_deleted == False
     )
     
-    # 其他筛选逻辑保持不变...
-    search_year = request.args.get('year', type=int)
-    search_month = request.args.get('month', type=int)
-    search_title = request.args.get('title', type=str)
-
-    if search_year:
-        sent_emails = sent_emails.filter(func.extract('year', Email.create_time) == search_year)
-    if search_month:
-        sent_emails = sent_emails.filter(func.extract('month', Email.create_time) == search_month)
-    if search_title:
-        sent_emails = sent_emails.filter(Email.title.ilike(f'%{search_title}%'))
-
-    sent_emails = sent_emails.all()
-
-    # 创建包含邮件和接收人信息的列表...
-    email_recipients = []
-    for email in sent_emails:
-        recipients = MailRecipient.query.filter_by(eid=email.eid).all()
-        recipient_emails = []
-        for recipient in recipients:
-            contact = Contact.query.get(recipient.uid)
-            if contact:
-                recipient_emails.append(contact.email)
-        
-        email_info = {
-            'eid': email.eid,
-            'title': email.title,
-            'create_time': email.create_time,
-            'recipient_emails': recipient_emails  # 改为显示邮箱列表
-        }
-        email_recipients.append(email_info)
-
-    return render_template('sent_emails.html', emails=email_recipients)
+    # 应用搜索过滤
+    if year:
+        query = query.filter(extract('year', Email.create_time) == year)
+    if month:
+        query = query.filter(extract('month', Email.create_time) == month)
+    if title:
+        query = query.filter(Email.title.ilike(f'%{title}%'))
+    
+    # 获取邮件列表并按时间倒序排序
+    emails = query.order_by(Email.create_time.desc()).all()
+    
+    return render_template('sent_emails.html', emails=emails)
 
 #编辑邮件
 @main_bp.route('/edit_email/<int:eid>', methods=['GET', 'POST'])
