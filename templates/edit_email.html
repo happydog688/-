@@ -16,7 +16,7 @@
             <form action="{{ url_for('main.edit_email', eid=email.eid) }}" method="post">
                 <input type="text" name="title" value="{{ email.title }}" required>
                 <textarea name="body" required>{{ email.textbody }}</textarea>
-                <button type="submit">保存修改</button>
+                <button type="submit">保存修改并重新发送</button>
             </form>
         </section>
     </div>
