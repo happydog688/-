@@ -89,7 +89,7 @@ CREATE TABLE `emails` (
 --
 
 INSERT INTO `emails` (`eid`, `title`, `uid`, `create_time`, `reply_id`, `textbody`, `is_deleted`) VALUES
-(1, '会议通知', 1, '2024-12-17 12:15:00', NULL, '请各位于本周五下午三点参加会议。', 0),
+(1, '会议通知', 1, '2024-12-17 12:15:00', NULL, '请���位于本周五下午三点参加会议。', 0),
 (2, '项目报告', 2, '2024-06-06 15:09:19', NULL, '附件是本月项目的进度报告，请查收。', 0),
 (3, '活动邀请', 3, '2024-06-06 15:09:19', NULL, '诚邀您参加下周的技术交流会。', 0),
 (21, 'test', 1, '2024-12-19 19:10:07', NULL, 'test\r\n', 0),
@@ -105,21 +105,22 @@ INSERT INTO `emails` (`eid`, `title`, `uid`, `create_time`, `reply_id`, `textbod
 CREATE TABLE `mail_recipients` (
   `mid` int(10) UNSIGNED NOT NULL,
   `eid` int(10) UNSIGNED NOT NULL,
-  `uid` int(10) UNSIGNED NOT NULL
+  `uid` int(10) UNSIGNED NOT NULL,
+  `is_deleted` tinyint(1) NOT NULL
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;
 
 --
 -- 转存表中的数据 `mail_recipients`
 --
 
-INSERT INTO `mail_recipients` (`mid`, `eid`, `uid`) VALUES
-(1, 1, 2),
-(2, 1, 3),
-(3, 2, 1),
-(7, 4, 2),
-(24, 21, 2),
-(16, 13, 1),
-(15, 12, 2);
+INSERT INTO `mail_recipients` (`mid`, `eid`, `uid`, `is_deleted`) VALUES
+(1, 1, 2,0),
+(2, 1, 3,0),
+(3, 2, 1,0),
+(7, 4, 2,0),
+(24, 21, 2,0),
+(16, 13, 1,0),
+(15, 12, 2,0);
 
 --
 -- 转储表的索引
@@ -181,6 +182,17 @@ ALTER TABLE `emails`
 --
 ALTER TABLE `mail_recipients`
   MODIFY `mid` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=25;
+
+-- 修改 mail_recipients 表结构
+ALTER TABLE mail_recipients 
+  MODIFY mid int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  MODIFY is_deleted tinyint(1) NOT NULL DEFAULT 0;
+
+-- 修改 emails 表结构
+ALTER TABLE emails 
+  MODIFY eid int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  MODIFY create_time datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  MODIFY is_deleted tinyint(1) NOT NULL DEFAULT 0;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

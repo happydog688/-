@@ -85,7 +85,7 @@
             <input type="text" name="title" placeholder="邮件主题">
             <button type="submit">搜索</button>
         </form>
-        <!-- 已发送邮件列表 -->
+        <!-- 已发送邮件列�� -->
         <table>
             <thead>
                 <tr>
@@ -101,9 +101,8 @@
                     <td>{{ email.title }}</td>
                     <td>{{ email.create_time }}</td>
                     <td>
-                        {% for rid in email.recipient_ids %}
-                            {{ rid }}
-                            {% if not loop.last %}, {% endif %}
+                        {% for email in email.recipient_emails %}
+                            {{ email }}{% if not loop.last %}, {% endif %}
                         {% endfor %}
                     </td>
                     <td>

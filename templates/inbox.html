@@ -160,7 +160,7 @@
                 <div class="email-details">
                     <span><strong>主题：</strong>{{ email.title }}</span>
                     <span><strong>时间：</strong>{{ email.create_time }}</span>
-                    <span><strong>发送人ID：</strong>{{ email.sender_id }}</span>
+                    <span><strong>发件人：</strong>{{ email.sender_email }}</span>
                 </div>
                 <div class="email-actions">
                     <a href="{{ url_for('main.view_email', eid=email.eid) }}">

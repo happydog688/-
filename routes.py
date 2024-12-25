@@ -66,7 +66,7 @@ def dashboard():
 
 # 发送邮件
 @main_bp.route('/send_email', methods=['GET', 'POST'])
-def  send_email():
+def send_email():
     if request.method == 'POST':
         current_user_id = session.get('user_id')
         if not current_user_id:
@@ -84,7 +84,16 @@ def  send_email():
         if not receiver_contact:
             return jsonify({'status': 'error', 'message': '找不到收件人的联系信息'}), 404
 
-        new_email = Email(title=subject, uid=current_user_id, textbody=body)
+        # 查询最大的eid值
+        max_eid = db.session.query(db.func.max(Email.eid)).scalar()
+        new_eid = (max_eid or 0) + 1
+
+        new_email = Email(
+            eid=new_eid,
+            title=subject, 
+            uid=current_user_id, 
+            textbody=body
+        )
         db.session.add(new_email)
         db.session.flush()
 
@@ -108,15 +117,18 @@ def inbox():
     if not current_user_id:
         return jsonify({'message': '用户未登录'}), 401
 
-    # 获取搜索条件（如果有）
+    # 获取搜索条件
     search_year = request.args.get('year', type=int)
     search_month = request.args.get('month', type=int)
     search_title = request.args.get('title', type=str)
 
-    # 构建查询条件
-    query = Email.query.join(MailRecipient, MailRecipient.eid == Email.eid).filter(MailRecipient.uid == current_user_id)
+    # 构建查询条件，只显示未删除的邮件
+    query = Email.query.join(MailRecipient).filter(
+        MailRecipient.uid == current_user_id,
+        MailRecipient.is_deleted == False  # 只显示未删除的
+    )
 
-    # 根据年份和月份进行筛选
+    # 其他筛选条件保持不变...
     if search_year:
         query = query.filter(func.extract('year', Email.create_time) == search_year)
     if search_month:
@@ -124,10 +136,9 @@ def inbox():
     if search_title:
         query = query.filter(Email.title.ilike(f'%{search_title}%'))
 
-    # 查询满足条件的邮件
     received_emails = query.all()
-
-    # 获取发送人信息
+    
+    # 获取发送人信息...
     email_senders = []
     for email in received_emails:
         sender = Contact.query.get(email.uid)
@@ -135,7 +146,7 @@ def inbox():
             'eid': email.eid,
             'title': email.title,
             'create_time': email.create_time,
-            'sender_id': sender.uid  # 发送人ID
+            'sender_email': sender.email if sender else "未知发件人"  # 改为显示邮箱
         }
         email_senders.append(email_info)
 
@@ -171,16 +182,17 @@ def sent_emails():
     if not current_user_id:
         return jsonify({'message': '用户未登录'}), 401
 
-    # 查询当前用户发送的所有邮件
-    sent_emails = Email.query.filter_by(uid=current_user_id, is_deleted=False)
+    # 只显示未删除的发送邮件
+    sent_emails = Email.query.filter_by(
+        uid=current_user_id,
+        is_deleted=False
+    )
     
-    # 获取搜索条件（如果有）
+    # 其他筛选逻辑保持不变...
     search_year = request.args.get('year', type=int)
     search_month = request.args.get('month', type=int)
     search_title = request.args.get('title', type=str)
 
-
-    # 根据年份和月份进行筛选
     if search_year:
         sent_emails = sent_emails.filter(func.extract('year', Email.create_time) == search_year)
     if search_month:
@@ -190,16 +202,21 @@ def sent_emails():
 
     sent_emails = sent_emails.all()
 
-    # 创建包含邮件和接收人信息的列表
+    # 创建包含邮件和接收人信息的列表...
     email_recipients = []
     for email in sent_emails:
         recipients = MailRecipient.query.filter_by(eid=email.eid).all()
-        recipient_ids = [recipient.uid for recipient in recipients]
+        recipient_emails = []
+        for recipient in recipients:
+            contact = Contact.query.get(recipient.uid)
+            if contact:
+                recipient_emails.append(contact.email)
+        
         email_info = {
             'eid': email.eid,
             'title': email.title,
             'create_time': email.create_time,
-            'recipient_ids': recipient_ids
+            'recipient_emails': recipient_emails  # 改为显示邮箱列表
         }
         email_recipients.append(email_info)
 
@@ -233,27 +250,94 @@ def delete_email(eid):
     db.session.commit()
     return redirect(url_for('main.sent_emails'))
 
+#删除接收的邮件
+@main_bp.route('/delete_recieved_email/<int:eid>', methods=['POST'])
+def delete_recieved_email(eid):
+    if 'user_id' not in session:
+        return jsonify({'message': '用户未登录'}), 401
+        
+    current_user_id = session.get('user_id')
+    
+    # 查找收件记录
+    mail_recipient = MailRecipient.query.filter_by(
+        eid=eid,
+        uid=current_user_id
+    ).first_or_404()
+    
+    # 标记收件记录为已删除
+    mail_recipient.is_deleted = True
+    db.session.commit()
+    
+    return redirect(url_for('main.inbox'))
+
 # 查看已删除邮件
 @main_bp.route('/deleted_emails')
 def deleted_emails():
-    current_user_id = session.get('user_id')
-    if not current_user_id:
+    if 'user_id' not in session:
         return jsonify({'message': '用户未登录'}), 401
-
-    # 查询当前用户标记为已删除的邮件
-    deleted_emails = Email.query.filter_by(uid=current_user_id, is_deleted=True).all()
-    return render_template('deleted_emails.html', emails=deleted_emails)
+        
+    current_user_id = session.get('user_id')
+    
+    # 获取已删除的发送邮件
+    deleted_sent = Email.query.filter_by(
+        uid=current_user_id,
+        is_deleted=True
+    ).all()
+    
+    # 获取已删除的收到的邮件
+    deleted_received = Email.query.join(MailRecipient).filter(
+        MailRecipient.uid == current_user_id,
+        MailRecipient.is_deleted == True
+    ).all()
+    
+    # 处理邮件信息
+    all_deleted_emails = []
+    
+    # 处理发送的已删除邮件
+    for email in deleted_sent:
+        all_deleted_emails.append({
+            'eid': email.eid,
+            'title': email.title,
+            'create_time': email.create_time,
+            'type': 'sent'  # 标记为发送的邮件
+        })
+    
+    # 处理接收的已删除邮件
+    for email in deleted_received:
+        all_deleted_emails.append({
+            'eid': email.eid,
+            'title': email.title,
+            'create_time': email.create_time,
+            'type': 'received'  # 标记为接收的邮件
+        })
+    
+    return render_template('deleted_emails.html', emails=all_deleted_emails)
 
 # 恢复已删除邮件
 @main_bp.route('/restore_email/<int:eid>', methods=['POST'])
 def restore_email(eid):
-    # ... 省略验证用户登录的代码 ...
+    if 'user_id' not in session:
+        return jsonify({'message': '用户未登录'}), 401
+        
+    current_user_id = session.get('user_id')
+    
+    # 检查是否是发送的邮件
     email = Email.query.get_or_404(eid)
-    if email.uid != session['user_id']:
-        return jsonify({'message': '无权恢复此邮件'}), 403
-
-    email.is_deleted = False
+    if email.uid == current_user_id:
+        email.is_deleted = False
+        db.session.commit()
+        return redirect(url_for('main.deleted_emails'))
+    
+    # 检查是否是接收的邮件
+    mail_recipient = MailRecipient.query.filter_by(
+        eid=eid,
+        uid=current_user_id
+    ).first_or_404()
+    
+    # 恢复接收的邮件
+    mail_recipient.is_deleted = False
     db.session.commit()
+    
     return redirect(url_for('main.deleted_emails'))
 
 # 永久删除邮件
@@ -427,3 +511,42 @@ def save_emails_to_db(emails):
         db.session.add(new_recipient)
     
     db.session.commit()
+
+# 删除发件箱中的邮件
+@main_bp.route('/delete_sent_email/<int:eid>', methods=['POST'])
+def delete_sent_email(eid):
+    if 'user_id' not in session:
+        return jsonify({'message': '用户未登录'}), 401
+        
+    current_user_id = session.get('user_id')
+    email = Email.query.get_or_404(eid)
+    
+    # 确认是发件人在删除
+    if email.uid != current_user_id:
+        return jsonify({'message': '无权删除此邮件'}), 403
+        
+    # 标记邮件为已删除
+    email.is_deleted = True
+    db.session.commit()
+    
+    return redirect(url_for('main.sent_emails'))
+
+# 删除收件箱中的邮件
+@main_bp.route('/delete_received_email/<int:eid>', methods=['POST'])
+def delete_received_email(eid):
+    if 'user_id' not in session:
+        return jsonify({'message': '用户未登录'}), 401
+        
+    current_user_id = session.get('user_id')
+    
+    # 查找收件记录
+    mail_recipient = MailRecipient.query.filter_by(
+        eid=eid,
+        uid=current_user_id
+    ).first_or_404()
+    
+    # 标记收件记录为已删除
+    mail_recipient.is_deleted = True
+    db.session.commit()
+    
+    return redirect(url_for('main.inbox'))

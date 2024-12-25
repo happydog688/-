@@ -89,6 +89,7 @@
                 <tr>
                     <th>邮件标题</th>
                     <th>时间</th>
+                    <th>类型</th>
                     <th>操作</th>
                 </tr>
             </thead>
@@ -97,6 +98,7 @@
                 <tr>
                     <td>{{ email.title }}</td>
                     <td>{{ email.create_time }}</td>
+                    <td>{{ '发送的邮件' if email.type == 'sent' else '接收的邮件' }}</td>
                     <td>
                         <!-- 恢复邮件 -->
                         <form action="{{ url_for('main.restore_email', eid=email.eid) }}" method="post" style="display:inline;">
@@ -111,6 +113,9 @@
                 {% endfor %}
             </tbody>
         </table>
+        <div class="footer">
+            <a href="{{ url_for('main.dashboard') }}"><button>返回主页</button></a>
+        </div>
     </div>
 </body>
 </html>

@@ -28,3 +28,4 @@ class MailRecipient(db.Model):
     mid = db.Column(db.Integer, primary_key=True)
     eid = db.Column(db.Integer, db.ForeignKey('emails.eid'), nullable=False)
     uid = db.Column(db.Integer, db.ForeignKey('contacts.uid'), nullable=False)
+    is_deleted = db.Column(db.Boolean, default=False)
