@@ -3,83 +3,179 @@
 <head>
     <meta charset="UTF-8">
     <title>用户中心</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
         body {
             display: flex;
             height: 100vh;
-            font-family: Arial, sans-serif;
+            background-color: #f5f7fa;
+            margin: 0;
         }
+
         /* 左侧导航栏 */
         .sidebar {
             width: 250px;
-            background-color: #f7f7f7;
-            border-right: 1px solid #ddd;
-            padding: 10px;
-            overflow-y: auto;
+            background: white;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            padding: 20px 0;
+            height: 100vh;
+            position: fixed;
+            transition: all 0.3s ease;
         }
-        .sidebar h3 {
-            font-size: 16px;
-            margin: 15px 0;
-            padding-left: 10px;
-            color: #007bff;
-            border-bottom: 1px solid #ddd;
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid #e1e8ed;
+            margin-bottom: 20px;
         }
-        .sidebar ul {
+
+        .sidebar-header h2 {
+            color: var(--primary-color);
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .nav-menu {
             list-style: none;
             padding: 0;
-            margin: 10px 0;
+            margin: 0;
         }
-        .sidebar ul li {
-            margin: 5px 0;
+
+        .nav-item {
+            margin: 8px 0;
         }
-        .sidebar ul li a {
+
+        .nav-link {
             display: flex;
             align-items: center;
+            padding: 12px 20px;
+            color: var(--text-color);
             text-decoration: none;
-            color: #333;
-            padding: 10px;
-            border-radius: 5px;
-            transition: background-color 0.3s, color 0.3s;
-            font-size: 14px;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
         }
-        .sidebar ul li a:hover {
-            background-color: #007bff;
-            color: white;
+
+        .nav-link:hover {
+            background-color: #f8f9fa;
+            border-left-color: var(--primary-color);
+            color: var(--primary-color);
         }
-        .sidebar ul li a span {
-            width: 20px;
-            margin-right: 10px;
+
+        .nav-link.active {
+            background-color: #e8f0fe;
+            border-left-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+
+        .nav-link i {
+            margin-right: 12px;
+            font-size: 18px;
+            width: 24px;
             text-align: center;
         }
+
+        /* 主内容区域 */
         .main-content {
-            flex-grow: 1;
-            height: 100%;
+            flex: 1;
+            margin-left: 250px;
+            height: 100vh;
+            overflow: hidden;
         }
+
         .main-content iframe {
             width: 100%;
             height: 100%;
             border: none;
+            background: white;
+        }
+
+        .logout-button {
+            margin-top: auto;
+            color: #dc3545 !important;
+        }
+
+        .logout-button:hover {
+            background-color: #fff5f5 !important;
+            border-left-color: #dc3545 !important;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 60px;
+                padding: 20px 0;
+            }
+
+            .sidebar-header {
+                padding: 0 10px 20px;
+            }
+
+            .sidebar-header h2 {
+                display: none;
+            }
+
+            .nav-link span {
+                display: none;
+            }
+
+            .main-content {
+                margin-left: 60px;
+            }
         }
     </style>
 </head>
 <body>
-    <!-- 左侧导航栏 -->
     <div class="sidebar">
-        <h3>功能</h3>
-        <ul> <li><a href="{{ url_for('main.send_email') }}" target="contentFrame"><span>✉️</span>写信</a></li> 
-            <li><a href="{{ url_for('main.inbox') }}" target="contentFrame"><span>📥</span>收件箱</a></li> 
-            <li><a href="{{ url_for('main.sent_emails') }}" target="contentFrame"><span>📤</span>已发送</a></li> 
-            <li><a href="{{ url_for('main.deleted_emails') }}" target="contentFrame"><span>🗑️</span>已删除</a></li> 
-            <li><a href="{{ url_for('main.login') }}" class="logout-button"><span>🚪</span>退出登录</a></li> </ul>
+        <div class="sidebar-header">
+            <h2>邮件管理系统</h2>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="{{ url_for('main.send_email') }}" target="contentFrame" class="nav-link">
+                    <i>✉️</i>
+                    <span>写信</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.inbox') }}" target="contentFrame" class="nav-link">
+                    <i>📥</i>
+                    <span>收件箱</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.sent_emails') }}" target="contentFrame" class="nav-link">
+                    <i>📤</i>
+                    <span>已发送</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.deleted_emails') }}" target="contentFrame" class="nav-link">
+                    <i>🗑️</i>
+                    <span>已删除</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ url_for('main.login') }}" class="nav-link logout-button">
+                    <i>🚪</i>
+                    <span>退出登录</span>
+                </a>
+            </li>
+        </ul>
     </div>
-    <!-- 右侧内容区域 -->
     <div class="main-content">
         <iframe name="contentFrame" src="{{ url_for('main.inbox') }}"></iframe>
     </div>
+
+    <script>
+        // 为当前活动的导航项添加active类
+        document.addEventListener('DOMContentLoaded', function() {
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+        });
+    </script>
 </body>
 </html>

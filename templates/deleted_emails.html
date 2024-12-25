@@ -3,119 +3,220 @@
 <head>
     <meta charset="UTF-8">
     <title>已删除邮件</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
         body {
-            font-family: Arial, sans-serif;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            background-color: #f7f7f7;
-        }
-        .container {
-            width: 90%;
-            max-width: 1200px;
-            background-color: white;
-            border-radius: 10px;
+            background-color: #f5f7fa;
             padding: 20px;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
         }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
         h1 {
-            text-align: center;
-            font-size: 36px;
-            margin-bottom: 20px;
+            color: var(--text-color);
+            font-size: 24px;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--primary-color);
         }
+
+        .email-list {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
         table {
             width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 20px;
+            border-collapse: separate;
+            border-spacing: 0;
         }
-        table th, table td {
-            padding: 10px;
-            border: 1px solid #ddd;
-            text-align: center;
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e1e8ed;
         }
-        table th {
-            background-color: #f1f1f1;
+
+        th {
+            background-color: #f8f9fa;
+            color: var(--text-color);
+            font-weight: 600;
+            white-space: nowrap;
         }
-        table tr:hover {
-            background-color: #f9f9f9;
+
+        tr:hover {
+            background-color: #f8f9fa;
+            transition: background-color 0.3s ease;
         }
-        table td button {
-            padding: 5px 10px;
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin: 0 5px;
+        }
+
+        .btn-restore {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .email-type {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
             font-size: 12px;
-            color: white;
-            background-color: #007bff;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
+            font-weight: 500;
         }
-        table td button:hover {
-            background-color: #0056b3;
+
+        .type-sent {
+            background-color: #e8f0fe;
+            color: var(--primary-color);
         }
+
+        .type-received {
+            background-color: #d1e7dd;
+            color: #0f5132;
+        }
+
         .footer {
+            margin-top: 30px;
+            text-align: right;
+        }
+
+        .confirm-dialog {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            z-index: 1000;
             text-align: center;
-            margin-top: 20px;
         }
-        .footer button {
-            padding: 10px 20px;
-            font-size: 16px;
-            color: white;
-            background-color: #007bff;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
+
+        .dialog-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 999;
         }
-        .footer button:hover {
-            background-color: #0056b3;
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+
+            .btn {
+                padding: 6px 12px;
+            }
+
+            .email-actions {
+                display: flex;
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+                margin: 2px 0;
+            }
         }
     </style>
+</head>
+<body>
+    <div class="container">
+        <h1>已删除邮件</h1>
+        <div class="email-list">
+            <table>
+                <thead>
+                    <tr>
+                        <th>邮件标题</th>
+                        <th>删除时间</th>
+                        <th>类型</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for email in emails %}
+                    <tr>
+                        <td>{{ email.title }}</td>
+                        <td>{{ email.create_time }}</td>
+                        <td>
+                            <span class="email-type {{ 'type-sent' if email.type == 'sent' else 'type-received' }}">
+                                {{ '发送的邮件' if email.type == 'sent' else '接收的邮件' }}
+                            </span>
+                        </td>
+                        <td class="email-actions">
+                            <form action="{{ url_for('main.restore_email', eid=email.eid) }}" method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-restore">
+                                    <i>🔄</i> 恢复
+                                </button>
+                            </form>
+                            <form action="{{ url_for('main.permanent_delete_email', eid=email.eid) }}" method="post" 
+                                  onsubmit="return confirmPermanentDelete();" style="display:inline;">
+                                <button type="submit" class="btn btn-delete">
+                                    <i>🗑️</i> 永久删除
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="confirmDialog" class="confirm-dialog">
+        <h3>确认永久删除</h3>
+        <p>此操作不可撤销，是否继续？</p>
+        <div style="margin-top: 20px;">
+            <button onclick="confirmDelete(true)" class="btn btn-delete">确认删除</button>
+            <button onclick="confirmDelete(false)" class="btn btn-back">取消</button>
+        </div>
+    </div>
+    <div id="dialogBackdrop" class="dialog-backdrop"></div>
+
     <script>
         function confirmPermanentDelete() {
             return confirm('确定要永久删除这封邮件吗？此操作不可撤销。');
         }
     </script>
-</head>
-<body>
-    <div class="container">
-        <h1>已删除邮件</h1>
-        <table>
-            <thead>
-                <tr>
-                    <th>邮件标题</th>
-                    <th>时间</th>
-                    <th>类型</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for email in emails %}
-                <tr>
-                    <td>{{ email.title }}</td>
-                    <td>{{ email.create_time }}</td>
-                    <td>{{ '发送的邮件' if email.type == 'sent' else '接收的邮件' }}</td>
-                    <td>
-                        <!-- 恢复邮件 -->
-                        <form action="{{ url_for('main.restore_email', eid=email.eid) }}" method="post" style="display:inline;">
-                            <button type="submit">恢复</button>
-                        </form>
-                        <!-- 永久删除邮件 -->
-                        <form action="{{ url_for('main.permanent_delete_email', eid=email.eid) }}" method="post" onsubmit="return confirmPermanentDelete();" style="display:inline;">
-                            <button type="submit" style="background-color: #dc3545;">永久删除</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <div class="footer">
-            <a href="{{ url_for('main.dashboard') }}"><button>返回主页</button></a>
-        </div>
-    </div>
 </body>
 </html>

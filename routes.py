@@ -73,7 +73,6 @@ def dashboard():
 # 发送邮件
 @main_bp.route('/send_email', methods=['GET', 'POST'])
 def send_email():
-def send_email():
     if request.method == 'POST':
         current_user_id = session.get('user_id')
         if not current_user_id:
@@ -243,18 +242,22 @@ def edit_email(eid):
 #删除邮件
 @main_bp.route('/delete_email/<int:eid>', methods=['POST'])
 def delete_email(eid):
-    current_user_id = session.get('user_id')
-    if not current_user_id:
+    if 'user_id' not in session:
         return jsonify({'message': '用户未登录'}), 401
-
-    # 确认当前用户是否为邮件接收人
-    recipient = MailRecipient.query.filter_by(eid=eid, uid=current_user_id).first()
-    if not recipient:
-        return jsonify({'message': '无权删除此邮件'}), 403
-
-    email = Email.query.get_or_404(eid)
+        
+    current_user_id = session.get('user_id')
+    
+    # 查找邮件
+    email = Email.query.filter_by(
+        eid=eid,
+        uid=current_user_id  # 确保是当前用户发送的邮件
+    ).first_or_404()
+    
+    # 标记为已删除
     email.is_deleted = True
     db.session.commit()
+    
+    # 重定向到已发送邮件列表
     return redirect(url_for('main.sent_emails'))
 
 #删除接收的邮件
@@ -300,7 +303,7 @@ def deleted_emails():
     # 处理邮件信息
     all_deleted_emails = []
     
-    # 处理发送的已删除邮件
+    # ��理发送的已删除邮件
     for email in deleted_sent:
         all_deleted_emails.append({
             'eid': email.eid,

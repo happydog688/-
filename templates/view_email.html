@@ -3,71 +3,143 @@
 <head>
     <meta charset="UTF-8">
     <title>邮件内容</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
     <style>
         body {
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            background: url('/static/background.jpg') no-repeat center center fixed;
-            background-size: cover;
-        }
-        .container {
-            text-align: center;
-            background-color: rgba(255, 255, 255, 0.8); /* Optional: to improve text visibility */
+            background-color: #f5f7fa;
             padding: 20px;
-            border-radius: 10px;
-            margin-top: 10%; /* Adjust this value to move the container up or down */
-            width: 80%;
-            max-width: 600px;
         }
-        h1 {
-            font-size: 48px; /* Enlarged font size for the title */
-            margin-bottom: 40px; /* Add some spacing below the title */
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
-        p {
-            text-align: left; /* Align text to the left */
-            font-size: 18px; /* Enlarged font size for the email details */
+
+        .email-header {
+            border-bottom: 2px solid #e1e8ed;
+            padding-bottom: 20px;
             margin-bottom: 20px;
         }
-        strong {
-            font-weight: bold;
+
+        h1 {
+            color: var(--text-color);
+            font-size: 24px;
+            margin-bottom: 20px;
         }
-        button {
-            margin-top: 10px;
+
+        .email-meta {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .meta-item {
+            display: flex;
+            gap: 10px;
+            align-items: baseline;
+        }
+
+        .meta-label {
+            color: #666;
+            font-weight: 500;
+            min-width: 80px;
+        }
+
+        .email-content {
+            line-height: 1.6;
+            color: var(--text-color);
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn {
             padding: 10px 20px;
-            font-size: 18px; /* Enlarged font size for the button */
-            text-decoration: none;
-            color: white;
-            background-color: #007bff;
             border: none;
-            border-radius: 5px;
+            border-radius: 6px;
             cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
         }
-        a {
-            text-decoration: none; /* Remove underline from links */
+
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .btn-back {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
         }
     </style>
 </head>
 <body>
-    <header>
-        <!-- 头部内容 -->
-    </header>
     <div class="container">
-        <section id="main">
-            <h1>邮件内容</h1>
-            <!-- 邮件内容 -->
-            <p><strong>主题：</strong>{{ email.title }}</p>
-            <p><strong>时间：</strong>{{ email.create_time }}</p>
-            <p><strong>内容：</strong>{{ email.textbody }}</p>
-            <form action="{{ url_for('main.delete_recieved_email', eid=email.eid) }}" method="post">
-                <button type="submit">删除邮件</button>
+        <div class="email-header">
+            <h1>邮件详情</h1>
+            <div class="email-meta">
+                <div class="meta-item">
+                    <span class="meta-label">主题：</span>
+                    <span>{{ email.title }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">时间：</span>
+                    <span>{{ email.create_time }}</span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">发件人：</span>
+                    <span>{{ email.sender_email }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="email-content">
+            {{ email.textbody | safe }}
+        </div>
+
+        <div class="action-buttons">
+            <form action="{{ url_for('main.delete_recieved_email', eid=email.eid) }}" method="post" style="display: inline;">
+                <button type="submit" class="btn btn-delete">
+                    <i>🗑️</i> 删除邮件
+                </button>
             </form>
-            
-            <a href="{{ url_for('main.inbox') }}"><button>返回收件箱</button></a>
-        </section>
+            <a href="{{ url_for('main.inbox') }}" class="btn btn-back">
+                <i>←</i> 返回收件箱
+            </a>
+        </div>
     </div>
 </body>
 </html>
