@@ -16,22 +16,28 @@ ai_response = AIResponse()
 def index():
     return render_template('index.html')
 
-# 用户注册
 @main_bp.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
-        hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
         email = request.form['email']
         cellphone = request.form['cellphone']
         address = request.form['address']
+
+        if Contact.query.filter_by(username=username).first() is not None:
+            return jsonify({'message': '用户名已存在'}), 400
+        if Contact.query.filter_by(email=email).first() is not None:
+            return jsonify({'message': '电子邮箱已注册'}), 400
+
+        hashed_password = generate_password_hash(password, method='pbkdf2:sha256')
         new_user = Contact(username=username, password=hashed_password, email=email, cellphone=cellphone, address=address)
         db.session.add(new_user)
         db.session.commit()
-        return jsonify({'message': '注册成功'})
+        return jsonify({'message': '注册成功'}), 200
     else:
         return render_template('register.html')
+
 
 # 用户登录
 @main_bp.route('/login', methods=['GET', 'POST'])
@@ -66,6 +72,7 @@ def dashboard():
 
 # 发送邮件
 @main_bp.route('/send_email', methods=['GET', 'POST'])
+def send_email():
 def send_email():
     if request.method == 'POST':
         current_user_id = session.get('user_id')
@@ -106,11 +113,7 @@ def send_email():
         success = request.args.get('success')
         return render_template('send_email.html', success=success)
     
-from flask import request
-from sqlalchemy import func
-
-
-# 查看收件箱
+#查看收件箱
 @main_bp.route('/inbox')
 def inbox():
     current_user_id = session.get('user_id')
@@ -151,7 +154,6 @@ def inbox():
         email_senders.append(email_info)
 
     return render_template('inbox.html', emails=email_senders)
-
 
 #查看接收的邮件内容
 @main_bp.route('/view_email/<int:eid>')
@@ -241,11 +243,16 @@ def edit_email(eid):
 #删除邮件
 @main_bp.route('/delete_email/<int:eid>', methods=['POST'])
 def delete_email(eid):
-    # ... 省略验证用户登录的代码 ...
-    email = Email.query.get_or_404(eid)
-    if email.uid != session['user_id']:
+    current_user_id = session.get('user_id')
+    if not current_user_id:
+        return jsonify({'message': '用户未登录'}), 401
+
+    # 确认当前用户是否为邮件接收人
+    recipient = MailRecipient.query.filter_by(eid=eid, uid=current_user_id).first()
+    if not recipient:
         return jsonify({'message': '无权删除此邮件'}), 403
 
+    email = Email.query.get_or_404(eid)
     email.is_deleted = True
     db.session.commit()
     return redirect(url_for('main.sent_emails'))
@@ -347,8 +354,6 @@ def permanent_delete_email(eid):
     if 'user_id' not in session:
         return jsonify({'message': '用户未登录'}), 401
     email = Email.query.get_or_404(eid)
-    if email.uid != session['user_id']:
-        return jsonify({'message': '无权删除此邮件'}), 403
     
     # 查询并删除所有关联的MailRecipient记录
     mail_recipients = MailRecipient.query.filter_by(eid=eid).all()
