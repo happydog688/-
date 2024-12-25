@@ -450,21 +450,21 @@ def import_email():
         password = request.form['password']
         
         try:
-            # 使用 with 语句确保资源被正确释放
             with imaplib.IMAP4_SSL("imap.qq.com") as mail:
                 mail.login(email_address, password)
                 mail.select("inbox")
                 
-                # 获取所有邮件ID
+                # 获取所有邮件ID并限制为前10封
                 status, messages = mail.search(None, "ALL")
-                mail_ids = messages[0].split()
+                mail_ids = messages[0].split()[:10]  # 限制为前10封邮件
                 
-                emails = fetch_emails(mail, mail_ids)  # 拆分邮件获取逻辑到子函数
-
+                emails = fetch_emails(mail, mail_ids)
                 return render_template('view_imported_emails.html', emails=emails)
 
-        except imaplib.IMAP4.error as e:  # 指定捕获的异常类型
+        except imaplib.IMAP4.error as e:
             return jsonify({"message": "邮箱验证失败，错误信息：" + str(e)})
+        except Exception as e:
+            return jsonify({"message": "发生错误，错误信息：" + str(e)})
 
     return render_template('import_email.html')
 
