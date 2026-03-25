@@ -30,3 +30,4 @@ class MailRecipient(db.Model):
     uid = db.Column(db.Integer, db.ForeignKey('contacts.uid'), nullable=False)
     is_deleted = db.Column(db.Boolean, default=False)
     is_read = db.Column(db.Boolean, default=False)
+    is_cc = db.Column(db.Boolean, default=False)  # 是否为抄送人

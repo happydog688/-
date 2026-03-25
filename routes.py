@@ -8,6 +8,7 @@ import imaplib
 import email
 from email.header import decode_header
 from sqlalchemy import extract, func
+from agent_api_routes import register_agent_api_routes
 
 main_bp = Blueprint('main', __name__)
 ai_response = AIResponse()
@@ -84,6 +85,7 @@ def send_email():
             return jsonify({'status': 'error', 'message': '找不到发件人的联系信息'}), 404
 
         receiver_email = request.form['receiver']
+        cc_emails = request.form.get('cc', '')  # 获取抄送人
         subject = request.form['subject']
         body = request.form['body']
 
@@ -104,8 +106,19 @@ def send_email():
         db.session.add(new_email)
         db.session.flush()
 
-        new_recipient = MailRecipient(eid=new_email.eid, uid=receiver_contact.uid)
+        # 添加收件人
+        new_recipient = MailRecipient(eid=new_email.eid, uid=receiver_contact.uid, is_cc=False)
         db.session.add(new_recipient)
+
+        # 处理抄送人
+        if cc_emails:
+            cc_list = [email.strip() for email in cc_emails.split(',') if email.strip()]
+            for cc_email in cc_list:
+                cc_contact = Contact.query.filter_by(email=cc_email).first()
+                if cc_contact:
+                    cc_recipient = MailRecipient(eid=new_email.eid, uid=cc_contact.uid, is_cc=True)
+                    db.session.add(cc_recipient)
+
         db.session.commit()
 
         return jsonify({'status': 'success'}), 200
@@ -218,25 +231,33 @@ def view_email2(eid):
     if 'user_id' not in session:
         return redirect(url_for('main.login'))
 
-    # 获取邮件信息和收件人邮箱
-    email_data = db.session.query(
-        Email,
-        func.group_concat(Contact.email).label('recipient_emails')
-    ).join(
-        MailRecipient, Email.eid == MailRecipient.eid
-    ).join(
-        Contact, MailRecipient.uid == Contact.uid
+    # 获取邮件信息
+    email = Email.query.get_or_404(eid)
+    
+    # 获取收件人（非抄送）
+    recipients = db.session.query(Contact.email).join(
+        MailRecipient, MailRecipient.uid == Contact.uid
     ).filter(
-        Email.eid == eid
-    ).group_by(Email.eid).first_or_404()
+        MailRecipient.eid == eid,
+        MailRecipient.is_cc == False
+    ).all()
+    
+    # 获取抄送人
+    cc_recipients = db.session.query(Contact.email).join(
+        MailRecipient, MailRecipient.uid == Contact.uid
+    ).filter(
+        MailRecipient.eid == eid,
+        MailRecipient.is_cc == True
+    ).all()
 
     # 构建邮件数据
     email_info = {
-        'eid': email_data.Email.eid,
-        'title': email_data.Email.title,
-        'create_time': email_data.Email.create_time,
-        'textbody': email_data.Email.textbody,
-        'recipient_emails': email_data.recipient_emails.split(',') if email_data.recipient_emails else []
+        'eid': email.eid,
+        'title': email.title,
+        'create_time': email.create_time,
+        'textbody': email.textbody,
+        'recipient_emails': [r[0] for r in recipients],
+        'cc_emails': [r[0] for r in cc_recipients]
     }
 
     return render_template('view_email2.html', email=email_info)
@@ -645,3 +666,6 @@ def unread_count():
     ).count()
     
     return jsonify({'count': unread_count})
+
+# 注册拆分后的 Agent/RAG/AI 路由
+register_agent_api_routes(main_bp)

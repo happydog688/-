@@ -220,11 +220,6 @@
                 <span class="notification-badge">{{ unread_count }}</span>
                 {% endif %}
             </h1>
-            <div class="header-actions">
-                <button onclick="openImportModal()" class="btn-import">
-                    <i>📥</i> 导入其他邮箱
-                </button>
-            </div>
         </div>
         
         <form class="search-form" method="get" action="{{ url_for('main.inbox') }}">

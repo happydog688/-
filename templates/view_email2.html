@@ -49,6 +49,10 @@
             min-width: 80px;
         }
 
+        .meta-value {
+            color: var(--text-color);
+        }
+
         .email-content {
             background: #f8f9fa;
             padding: 25px;
@@ -56,6 +60,7 @@
             margin: 20px 0;
             line-height: 1.6;
             color: var(--text-color);
+            white-space: pre-wrap;
         }
 
         .action-buttons {
@@ -117,32 +122,38 @@
             <div class="email-meta">
                 <div class="meta-item">
                     <span class="meta-label">主题：</span>
-                    <span>{{ email.title }}</span>
+                    <span class="meta-value">{{ email.title }}</span>
                 </div>
                 <div class="meta-item">
                     <span class="meta-label">发送时间：</span>
-                    <span>{{ email.create_time }}</span>
+                    <span class="meta-value">{{ email.create_time }}</span>
                 </div>
                 <div class="meta-item">
                     <span class="meta-label">收件人：</span>
-                    <span>{{ email.recipient_emails | join(', ') }}</span>
+                    <span class="meta-value">{{ email.recipient_emails | join(', ') }}</span>
                 </div>
+                {% if email.cc_emails and email.cc_emails | length > 0 %}
+                <div class="meta-item">
+                    <span class="meta-label">抄送人：</span>
+                    <span class="meta-value">{{ email.cc_emails | join(', ') }}</span>
+                </div>
+                {% endif %}
             </div>
         </div>
 
         <div class="email-content">
-            {{ email.textbody | safe }}
+            {{ email.textbody }}
         </div>
 
         <div class="action-buttons">
-            <form action="{{ url_for('main.delete_email', eid=email.eid) }}" method="post" style="display: inline;">
-                <button type="submit" class="btn btn-delete">
-                    <i>🗑️</i> 删除邮件
+            <a href="{{ url_for('main.sent_emails') }}" class="btn btn-back">
+                <i>←</i>返回
+            </a>
+            <form action="{{ url_for('main.delete_sent_email', eid=email.eid) }}" method="POST" style="display: inline;">
+                <button type="submit" class="btn btn-delete" onclick="return confirm('确定要删除这封邮件吗？')">
+                    <i>🗑️</i>删除
                 </button>
             </form>
-            <a href="{{ url_for('main.sent_emails') }}" class="btn btn-back">
-                <i>←</i> 返回已发送邮件
-            </a>
         </div>
     </div>
 </body>
