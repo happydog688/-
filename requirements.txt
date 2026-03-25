@@ -1,5 +1,13 @@
 flask
 flask_sqlalchemy
-spark_ai_python
 email
 pymysql
+
+
+langchain
+langchain-openai
+langchain-core
+python-dotenv
+numpy
+faiss-cpu  # 或 faiss-gpu（如果有 GPU）
+sentence-transformers

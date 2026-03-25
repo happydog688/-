@@ -144,6 +144,260 @@
             display: inline-block;
             animation: pulse 1s infinite;
         }
+
+        /* AI 聊天面板样式 */
+        .ai-chat-panel {
+            position: fixed;
+            right: -450px;
+            top: 0;
+            width: 450px;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 25px rgba(0, 0, 0, 0.15);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ai-chat-panel.open {
+            right: 0;
+        }
+
+        .ai-chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ai-chat-header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .ai-chat-close {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            transition: background 0.2s;
+        }
+
+        .ai-chat-close:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .ai-chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .ai-message {
+            margin-bottom: 15px;
+            display: flex;
+        }
+
+        .ai-message.user {
+            justify-content: flex-end;
+        }
+
+        .ai-message-content {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+
+        .ai-message.assistant .ai-message-content {
+            background: white;
+            border: 1px solid #e1e8ed;
+            border-radius: 18px 18px 18px 4px;
+        }
+
+        .ai-message.user .ai-message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 18px 18px 4px 18px;
+        }
+
+        .ai-typing-indicator {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+        }
+
+        .ai-typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .ai-typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .ai-typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .ai-typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.6; }
+            30% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        .ai-chat-input {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e1e8ed;
+        }
+
+        .ai-chat-input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .ai-chat-input input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 25px;
+            outline: none;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .ai-chat-input input:focus {
+            border-color: #667eea;
+        }
+
+        .ai-chat-send {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            cursor: pointer;
+            font-size: 18px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .ai-chat-send:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .ai-chat-send:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .ai-quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-top: 1px solid #e1e8ed;
+        }
+
+        .ai-quick-action {
+            padding: 8px 14px;
+            background: white;
+            border: 1px solid #e1e8ed;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .ai-quick-action:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .ai-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.3);
+            z-index: 999;
+            display: none;
+        }
+
+        .ai-overlay.show {
+            display: block;
+        }
+
+        .ai-draft-card {
+            width: 100%;
+            max-width: 92%;
+            background: #ffffff;
+            border: 1px solid #d8e2ff;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.12);
+            overflow: hidden;
+        }
+
+        .ai-draft-card-header {
+            padding: 10px 14px;
+            background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 100%);
+            border-bottom: 1px solid #e6eaff;
+            font-weight: 600;
+            color: #4f46e5;
+            font-size: 13px;
+        }
+
+        .ai-draft-card-body {
+            padding: 12px 14px;
+        }
+
+        .ai-draft-card-text {
+            white-space: pre-wrap;
+            margin: 0;
+            max-height: 260px;
+            overflow-y: auto;
+            line-height: 1.5;
+            color: #1f2937;
+            font-size: 13px;
+        }
+
+        .ai-draft-card-actions {
+            padding: 10px 12px 12px;
+            border-top: 1px solid #eef0fb;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .ai-draft-action-btn {
+            border: 1px solid #d6dcff;
+            background: #fff;
+            color: #4452c8;
+            border-radius: 999px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .ai-draft-action-btn:hover {
+            border-color: #667eea;
+            color: #2f3db8;
+            background: #f7f9ff;
+        }
     </style>
 </head>
 <body>
@@ -177,6 +431,12 @@
                     <span>已删除</span>
                 </a>
             </li>
+            <li class="nav-item" style="margin-top: 20px; border-top: 1px solid #e1e8ed; padding-top: 20px;">
+                <a href="#" onclick="toggleAiChat()" class="nav-link" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 8px;">
+                    <i>🤖</i>
+                    <span>AI 智能助手</span>
+                </a>
+            </li>
             <li class="nav-item">
                 <a href="{{ url_for('main.login') }}" class="nav-link logout-button">
                     <i>🚪</i>
@@ -187,6 +447,46 @@
     </div>
     <div class="main-content">
         <iframe name="contentFrame" src="{{ url_for('main.inbox') }}"></iframe>
+    </div>
+
+    <!-- AI 聊天面板遮罩 -->
+    <div class="ai-overlay" id="aiOverlay" onclick="toggleAiChat()"></div>
+
+    <!-- AI 聊天面板 -->
+    <div class="ai-chat-panel" id="aiChatPanel">
+        <div class="ai-chat-header">
+            <h3>🤖 AI 智能助手</h3>
+            <button class="ai-chat-close" onclick="toggleAiChat()">✕</button>
+        </div>
+        <div class="ai-chat-messages" id="aiChatMessages">
+            <div class="ai-message assistant">
+                <div class="ai-message-content">
+                    您好！我是您的邮件助手 🤖<br><br>
+                    我可以帮您：<br>
+                    • 📧 写邮件 - 直接描述内容即可<br>
+                    • 📬 查看未读邮件<br>
+                    • 🔍 搜索邮件<br>
+                    • 📊 统计邮件数据<br><br>
+                    <b>例如：</b><br>
+                    "帮我写一封请假邮件"<br>
+                    "查看我有多少未读邮件"
+                </div>
+            </div>
+        </div>
+        <div class="ai-quick-actions">
+            <button class="ai-quick-action" onclick="fillInput('帮我写一封邮件，内容是：')">✍️ 写邮件</button>
+            <button class="ai-quick-action" onclick="sendQuickMessage('查看我的未读邮件')">📬 查未读</button>
+            <button class="ai-quick-action" onclick="sendQuickMessage('统计我的邮件数据')">📊 统计</button>
+            <button class="ai-quick-action" onclick="fillInput('搜索邮件：')">🔍 搜索</button>
+        </div>
+        <div class="ai-chat-input">
+            <div class="ai-chat-input-container">
+                <input type="text" id="aiChatInput" placeholder="输入您的问题..." onkeypress="handleKeyPress(event)">
+                <button class="ai-chat-send" id="aiSendBtn" onclick="sendAiMessage()">
+                    ➤
+                </button>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -219,9 +519,189 @@
 
         // 定期检查未读邮件
         setInterval(checkUnreadEmails, 5000); // 每5秒检查一次
-        checkUnreadEmails(); // 页面加载时立即检��
+        checkUnreadEmails(); // 页面加载时立即检查
 
         // 移除点击收件箱时清除未读计数的代码
+
+        // AI 聊天功能
+        let aiChatOpen = false;
+        let latestDraft = '';
+
+        function toggleAiChat() {
+            aiChatOpen = !aiChatOpen;
+            const panel = document.getElementById('aiChatPanel');
+            const overlay = document.getElementById('aiOverlay');
+            if (aiChatOpen) {
+                panel.classList.add('open');
+                overlay.classList.add('show');
+                document.getElementById('aiChatInput').focus();
+            } else {
+                panel.classList.remove('open');
+                overlay.classList.remove('show');
+            }
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendAiMessage();
+            }
+        }
+
+        function sendQuickMessage(message) {
+            document.getElementById('aiChatInput').value = message;
+            sendAiMessage();
+        }
+
+        function fillInput(template) {
+            const input = document.getElementById('aiChatInput');
+            input.value = template;
+            input.focus();
+            // 将光标移动到末尾
+            input.setSelectionRange(template.length, template.length);
+        }
+
+        function addMessage(content, isUser) {
+            const messagesContainer = document.getElementById('aiChatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `ai-message ${isUser ? 'user' : 'assistant'}`;
+            messageDiv.innerHTML = `<div class="ai-message-content">${content}</div>`;
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function addDraftCard(draft) {
+            if (!draft) return;
+            latestDraft = draft;
+
+            const messagesContainer = document.getElementById('aiChatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'ai-message assistant';
+
+            const card = document.createElement('div');
+            card.className = 'ai-draft-card';
+
+            const header = document.createElement('div');
+            header.className = 'ai-draft-card-header';
+            header.textContent = '📝 邮件草稿';
+
+            const body = document.createElement('div');
+            body.className = 'ai-draft-card-body';
+            const pre = document.createElement('pre');
+            pre.className = 'ai-draft-card-text';
+            pre.textContent = draft;
+            body.appendChild(pre);
+
+            const actions = document.createElement('div');
+            actions.className = 'ai-draft-card-actions';
+            actions.innerHTML = `
+                <button class="ai-draft-action-btn" onclick="copyDraft()">复制草稿</button>
+                <button class="ai-draft-action-btn" onclick="continueModifyDraft()">继续修改</button>
+                <button class="ai-draft-action-btn" onclick="sendDraftNow()">立即发送</button>
+            `;
+
+            card.appendChild(header);
+            card.appendChild(body);
+            card.appendChild(actions);
+            messageDiv.appendChild(card);
+
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        async function copyDraft() {
+            if (!latestDraft) {
+                addMessage('当前没有可复制的草稿。', false);
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(latestDraft);
+                addMessage('已复制草稿到剪贴板。', false);
+            } catch (e) {
+                addMessage('复制失败，请手动选中文本复制。', false);
+            }
+        }
+
+        function continueModifyDraft() {
+            if (!latestDraft) {
+                addMessage('当前没有可修改的草稿。', false);
+                return;
+            }
+            const input = document.getElementById('aiChatInput');
+            input.value = '请帮我修改这封草稿：';
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+        }
+
+        function sendDraftNow() {
+            if (!latestDraft) {
+                addMessage('当前没有可发送的草稿。', false);
+                return;
+            }
+            const email = window.prompt('请输入收件人邮箱地址：');
+            if (!email) return;
+            sendQuickMessage(`发送到 ${email}`);
+        }
+
+        function addTypingIndicator() {
+            const messagesContainer = document.getElementById('aiChatMessages');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'ai-message assistant';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = `<div class="ai-typing-indicator"><span></span><span></span><span></span></div>`;
+            messagesContainer.appendChild(typingDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function removeTypingIndicator() {
+            const typing = document.getElementById('typingIndicator');
+            if (typing) typing.remove();
+        }
+
+        async function sendAiMessage() {
+            const input = document.getElementById('aiChatInput');
+            const sendBtn = document.getElementById('aiSendBtn');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // 显示用户消息
+            addMessage(message, true);
+            input.value = '';
+            sendBtn.disabled = true;
+
+            // 显示加载动画
+            addTypingIndicator();
+
+            try {
+                const response = await fetch('/agent/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message })
+                });
+
+                const data = await response.json();
+
+                removeTypingIndicator();
+
+                if (data.status === 'success') {
+                    addMessage(data.message, false);
+                    // 若后端返回草稿，直接展示完整草稿，避免仅有概述
+                    if (data.data && data.data.draft) {
+                        addDraftCard(data.data.draft);
+                    }
+                } else {
+                    addMessage('抱歉，处理您的请求时出现错误：' + (data.message || '未知错误'), false);
+                }
+            } catch (error) {
+                removeTypingIndicator();
+                addMessage('网络错误，请稍后重试', false);
+            }
+
+            sendBtn.disabled = false;
+            input.focus();
+        }
     </script>
 </body>
 </html>
